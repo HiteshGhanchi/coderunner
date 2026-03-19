@@ -1,0 +1,48 @@
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: coderunner
+      POSTGRES_PASSWORD: coderunner123
+      POSTGRES_DB: coderunner
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - backend-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U coderunner"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: backend
+    env_file:
+      - ./backend/.env
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - backend-network
+      - frontend-network
+
+  runner:
+    build: runner
+    env_file:
+      - ./runner/.env
+    networks:
+      - backend-network
+    pids_limit: 50
+    mem_limit: 512m
+    memswap_limit: 512m
+    
+networks:
+  backend-network:
+    internal: true
+  frontend-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
